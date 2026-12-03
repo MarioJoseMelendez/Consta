@@ -57,6 +57,7 @@ the `test/register.mjs` loader resolves extensionless relative imports to
 | `POST` | `/identity/analysis` | Persists an investigation to D1. Idempotent per content hash → `{ id, created, claims, entities }`. |
 | `GET` | `/occupation-image?name=` | Pixel art portrait for an occupation or the `persona`/`empresa` placeholder. `kind=person|enterprise`, `meta=1` for status. |
 | `GET` | `/occupation-image/stream?name=` | SSE: sends the template immediately, then the portrait as soon as it is in D1 or ReAPI finishes. |
+| `POST` | `/visit` | Anonymous visit counter. Stores only the Cloudflare country and a salted hash; never names, IPs or user agents. Returns `204`. |
 | `GET` | `/tools/search_entities?q=` | `SearchResponse` with demo entities. |
 | `GET` | `/search?q=` | Frontend alias of `/tools/search_entities`. |
 | `GET` | `/entities/:id` (and `/entity/:id`, `/tools/get_entity?id=`) | Demo `EntityBundle`. `404` if missing. |
@@ -210,6 +211,29 @@ pnpm --filter @consta/backend exec wrangler d1 migrations apply consta --remote 
 The FTS5 table (`search_fts`) is filled on every save; if FTS fails, `bd`
 falls back to a `LIKE` search.
 
+## Visits
+
+`POST /visit` is a one-shot beacon the frontend fires on every page load. It
+does not identify anyone: the Worker hashes `CF-Connecting-IP` plus the
+`User-Agent` with `VISITOR_SALT`, truncates the digest and stores one row per
+person in `visitors` with the ISO country from `CF-IPCountry`. Names, IPs and
+user agents are never written. `hits` counts page loads; `COUNT(*)` counts
+unique people.
+
+```sql
+-- Unique people and visits per country.
+SELECT country, COUNT(*) AS people, SUM(hits) AS visits
+FROM visitors
+GROUP BY country
+ORDER BY people DESC;
+
+-- New people per day.
+SELECT substr(first_seen_at, 1, 10) AS day, COUNT(*) AS people
+FROM visitors
+GROUP BY day
+ORDER BY day DESC;
+```
+
 ## Occupation images
 
 Images never block identity or connections. `GET /occupation-image` answers
@@ -324,6 +348,7 @@ Options: `models`, `temperature`, `maxTokens`, `timeoutMs`, `retries`,
 | `REAPI_KEY` | reAPI key for `muse-image`. | Empty: falls back to `mock` unless `IMAGE_PROVIDER` is set. |
 | `REAPI_BASE_URL` | reAPI base. | `https://reapi.ai/api/v1`. |
 | `DB` | D1 binding for the shared store, image cache and tasks. | Set in `wrangler.jsonc`. |
+| `VISITOR_SALT` | Salt for the anonymous visitor hash. | Constant fallback; set a secret in production. |
 | `IMAGE_PROVIDER` | `reapi`, `mock` or legacy `openrouter`/`nvidia`. | `reapi` when `REAPI_KEY` exists, else `mock`. |
 | `IMAGE_MODEL` | Image model. | `muse-image`. |
 | `GT_DATA_URL` | Unused. The GT data channel is inactive. | Empty. |
@@ -338,9 +363,10 @@ the dashboard; public vars belong in `wrangler.jsonc`.
 D1 is wired with binding `DB` (database `consta`) and these migrations:
 `backend/migrations/0001_identity_analysis.sql` (analyses, entities, claims,
 FTS5, occupation images), `0002_occupation_placeholders.sql` (`persona`,
-`empresa` keys) and `0003_occupation_tasks.sql` (resumable ReAPI tasks).
-Locally `wrangler dev` stores data in `.wrangler/`. Before serving production
-traffic, run the migrations with `--remote`.
+`empresa` keys), `0003_occupation_tasks.sql` (resumable ReAPI tasks) and
+`0004_visitors.sql` (anonymous visit counter). Locally `wrangler dev` stores
+data in `.wrangler/`. Before serving production traffic, run the migrations
+with `--remote`.
 
 The shared store holds names and claims of investigated people. It has no
 auth, deletion or viewer yet; a delete endpoint and a privacy note should land
@@ -359,6 +385,7 @@ backend/
     0001_identity_analysis.sql        # analyses, claims, FTS5, occupation images
     0002_occupation_placeholders.sql  # persona and empresa keys
     0003_occupation_tasks.sql         # resumable ReAPI image tasks
+    0004_visitors.sql                 # anonymous visit counter
   scripts/
     secret-bulk.mjs                   # wrangler secret put wrapper
   src/

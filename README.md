@@ -71,6 +71,7 @@ Copy `backend/.dev.vars.example` to `backend/.dev.vars` and fill in
 | `POST` | `/identity/connections` | One turn of the connection loop |
 | `POST` | `/identity/analysis` | Persist an investigation to the shared store (idempotent) |
 | `GET` | `/occupation-image?name=` | Pixel art portrait for an occupation, cached in D1 |
+| `POST` | `/visit` | Anonymous visit counter (country + salted hash, no names or IPs) |
 | `GET` | `/search?q=`, `/entities/:id`, `/tools/*`, `/analyze` | Demo workspace routes (fictitious data) |
 
 Details, examples and environment variables: [`backend/README.md`](backend/README.md).
@@ -104,6 +105,9 @@ Details: [`frontend/README.md`](frontend/README.md).
   one retry at most. Set `REAPI_KEY` and keep `IMAGE_PROVIDER=reapi`,
   `IMAGE_MODEL=muse-image`; `IMAGE_PROVIDER=mock` renders the local
   deterministic SVG.
+- `POST /visit` counts unique people and their countries without storing
+  names or IPs: the Worker keeps a salted hash of the request plus
+  `CF-IPCountry` in the `visitors` table.
 
 ## Deploy
 

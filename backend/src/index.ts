@@ -29,6 +29,7 @@ import {
   requestExtraIdentitySearch,
 } from "./identity";
 import { saveIdentityAnalysis } from "./db";
+import { recordVisit } from "./visits";
 import {
   personOccupationsFromCandidates,
   personOccupationsFromEntities,
@@ -59,6 +60,8 @@ interface Bindings {
   NVIDIA_BASE_URL?: string;
   NVIDIA_MODEL?: string;
   DB?: D1Database;
+  /** Sal para hashear visitantes sin guardar IPs. */
+  VISITOR_SALT?: string;
   IMAGE_PROVIDER?: string;
   IMAGE_MODEL?: string;
 }
@@ -315,6 +318,7 @@ app.get("/", (c) =>
       "POST /identity/analysis",
       "GET /occupation-image?name=",
       "GET /occupation-image/stream?name=",
+      "POST /visit",
     ],
   }),
 );
@@ -345,6 +349,17 @@ app.get("/health", (c) =>
     time: new Date().toISOString(),
   }),
 );
+
+/**
+ * Ping anónimo de visita. El frontend lo dispara una vez por carga de página;
+ * el backend guarda solo el país y un hash con sal, nunca la IP ni el nombre.
+ */
+app.post("/visit", (c) => {
+  if (c.env.DB) {
+    waitUntil(c, recordVisit(c.env.DB, c.req.raw, c.env.VISITOR_SALT));
+  }
+  return c.body(null, 204);
+});
 
 async function handleSearch(c: AppContext) {
   const query = (c.req.query("q") ?? "").trim();

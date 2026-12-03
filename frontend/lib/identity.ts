@@ -22,6 +22,26 @@ export const CONNECTION_TIMEOUT_MS = 300_000;
 /** El guardado es una escritura corta; no debe retener la interfaz. */
 export const SAVE_TIMEOUT_MS = 20_000;
 
+/**
+ * Ping anónimo de visita. El backend solo guarda el país y un hash con sal;
+ * nunca la IP ni el nombre. Se dispara una vez por carga de página y un fallo
+ * nunca rompe la interfaz.
+ */
+export function recordVisit(): void {
+  if (typeof window === "undefined") return;
+  const url = `${API_BASE}/visit`;
+
+  try {
+    if (typeof navigator !== "undefined" && "sendBeacon" in navigator) {
+      const body = new Blob([], { type: "text/plain;charset=UTF-8" });
+      if (navigator.sendBeacon(url, body)) return;
+    }
+    void fetch(url, { method: "POST", keepalive: true }).catch(() => {});
+  } catch {
+    // La analítica es opcional: no bloquea ni ensucia la página.
+  }
+}
+
 export const PLACEHOLDER_PERSONA = "persona";
 export const PLACEHOLDER_EMPRESA = "empresa";
 

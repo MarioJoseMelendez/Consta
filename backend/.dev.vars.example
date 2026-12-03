@@ -43,6 +43,11 @@ ENVIRONMENT=demo
 # NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
 # NVIDIA_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
 
+# Sal para el contador anónimo de visitas. El backend guarda solo un hash
+# truncado (nunca la IP ni el nombre) y el país que reporta Cloudflare.
+# Usa una cadena larga y aleatoria en producción.
+# VISITOR_SALT=
+
 # Imágenes pixel art por ocupación.
 # `reapi` usa muse-image (requiere REAPI_KEY): un envío y un solo reintento;
 # la tarea se guarda en D1 para reanudarla sin pagar otra imagen.

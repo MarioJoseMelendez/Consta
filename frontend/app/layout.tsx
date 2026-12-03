@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
 import Header from "@/components/Header";
+import VisitBeacon from "@/components/VisitBeacon";
 
 import "./globals.css";
 
@@ -204,6 +205,7 @@ export default function RootLayout({
           <span className="stage-blob stage-blob--b" />
           <span className="stage-blob stage-blob--c" />
         </div>
+        <VisitBeacon />
         <Header />
         <main id="contenido" className="site-main">
           {children}
