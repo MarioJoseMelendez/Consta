@@ -92,15 +92,21 @@ NEXT_PUBLIC_API_URL=https://consta-api.example.workers.dev
 
 Without the variable the client uses `http://localhost:8787`.
 
-## Deploy on Cloudflare Pages
+## Deploy on Cloudflare Workers
 
-Suggested settings for the monorepo:
+The frontend ships as a Worker with static assets, not Pages:
+`wrangler.jsonc` names it `consta-web`, uploads `./out` and owns the
+`consta.kahuna.li/*` route. Build with the public API URL, then deploy:
 
-- **Root directory:** repo root.
-- **Build command:** `pnpm --filter @consta/frontend build`
-- **Build output directory:** `frontend/out`
+```bash
+NEXT_PUBLIC_API_URL=https://consta.kahuna.li/api \
+  pnpm --filter @consta/frontend build
+pnpm --filter @consta/frontend exec wrangler deploy
+```
+
 - **Node version:** 20.9 or higher.
-- **Environment variable:** `NEXT_PUBLIC_API_URL` with the Worker's HTTPS URL.
+- The `consta-api` Worker handles `consta.kahuna.li/api/*`, so the same
+  origin serves the site and its API.
 
 Notes:
 

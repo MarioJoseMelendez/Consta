@@ -17,7 +17,7 @@ corroborated and linked back to its original sources.
 ## Architecture
 
 ```text
-frontend/            Next.js App Router, static export → Cloudflare Pages
+frontend/            Next.js App Router, static export → Cloudflare Workers (consta-web)
 backend/             Hono + Cloudflare Workers: identity API, shared store, images
 packages/contracts/  Shared TypeScript types and demo data
 backendGTData/       INACTIVE — GT data channel, kept as a dead repo for now
@@ -115,8 +115,9 @@ Details: [`frontend/README.md`](frontend/README.md).
 pnpm typecheck
 pnpm build
 
-# Frontend → Cloudflare Pages (out/)
+# Frontend → Cloudflare Workers static assets (consta-web, out/)
 pnpm --filter @consta/frontend build
+pnpm --filter @consta/frontend exec wrangler deploy
 
 # Backend → Cloudflare Workers (consta-api)
 pnpm deploy:api
@@ -125,8 +126,9 @@ pnpm deploy:api
 - Backend secrets go in with `pnpm --filter @consta/backend run secrets`
   (`wrangler secret put`) or the dashboard; non-secret vars live in
   `backend/wrangler.jsonc`.
-- Pages needs `NEXT_PUBLIC_API_URL` pointing at the Worker, and the Worker's
-  `CORS_ORIGINS` must include the frontend origin.
+- The frontend build needs `NEXT_PUBLIC_API_URL` (production:
+  `https://consta.kahuna.li/api`), and the API Worker's `CORS_ORIGINS` must
+  include the frontend origin.
 
 ## License
 
